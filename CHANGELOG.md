@@ -1,5 +1,14 @@
 # Changelog — HubSpot Mapper
 
+## [2.9.0] — 2026-12-03
+
+### Añadido
+- **Actualizaciones desde WordPress** vía GitHub Releases (repo público `sabanez/hubspot-mapper`) con Plugin Update Checker 6.0 (`lib/plugin-update-checker/`). Usa el ZIP adjunto al release, cuya carpeta raíz es `hubspot-mapper/`.
+- Cabecera `Update URI`.
+
+### Nota
+- Esta versión hay que instalarla a mano una vez; a partir de aquí las siguientes se actualizan desde Plugins.
+
 ## [2.8.3] — 2026-11-02
 
 ### Corregido

@@ -2,7 +2,8 @@
 /**
  * Plugin Name: HubSpot Mapper
  * Description: Envío validado de formularios a HubSpot (CRM Contacts) desde el hook de éxito server-side del plugin de formularios. Bloquea LeadIn; solo envía envíos confirmados. No requiere crear un formulario en HubSpot.
- * Version: 2.8.3
+ * Version: 2.9.0
+ * Update URI: https://github.com/sabanez/hubspot-mapper
  * Text Domain: hubspot-mapper
  * Requires PHP: 7.4
  */
@@ -30,13 +31,15 @@ class MGMIT_HubSpot_Mapper {
     private function define_constants() {
         define('MGMIT_MAPPER_PATH', plugin_dir_path(__FILE__));
         define('MGMIT_MAPPER_URL', plugin_dir_url(__FILE__));
-        define('MGMIT_MAPPER_VERSION', '2.8.3');
+        define('MGMIT_MAPPER_VERSION', '2.9.0');
         define('MGMIT_MAPPER_OPTION', 'mgmit_mapper_config');
     }
 
     private function init_hooks() {
         add_action('wp_enqueue_scripts', array($this, 'enqueue_scripts'), 20);
         register_activation_hook(__FILE__, array($this, 'activate_plugin'));
+
+        $this->init_updater();
 
         require_once MGMIT_MAPPER_PATH . 'includes/class-mgmit-hs-contacts.php';
         require_once MGMIT_MAPPER_PATH . 'includes/class-mgmit-ghost-relay.php';
@@ -48,6 +51,25 @@ class MGMIT_HubSpot_Mapper {
             require_once MGMIT_MAPPER_PATH . 'includes/class-mgmit-mapper-admin-ui.php';
             new MGMIT_Mapper_Admin_UI();
         }
+    }
+
+    /**
+     * Actualizaciones desde GitHub Releases (Plugin Update Checker).
+     * Repo público: no requiere token. Usa el ZIP adjunto al release.
+     */
+    private function init_updater() {
+        $loader = MGMIT_MAPPER_PATH . 'lib/plugin-update-checker/plugin-update-checker.php';
+        if (!file_exists($loader)) {
+            return;
+        }
+        require_once $loader;
+
+        $checker = \YahnisElsts\PluginUpdateChecker\v6\PucFactory::buildUpdateChecker(
+            'https://github.com/sabanez/hubspot-mapper/',
+            __FILE__,
+            'hubspot-mapper'
+        );
+        $checker->getVcsApi()->enableReleaseAssets();
     }
 
     public function activate_plugin() {
