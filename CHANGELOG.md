@@ -1,5 +1,10 @@
 # Changelog — HubSpot Mapper
 
+## [2.9.1] — 2026-12-03
+
+### Cambiado
+- El updater descarga el **código del tag** del release (zipball de GitHub) en lugar de un ZIP adjunto: el contenido instalado es siempre el del repositorio. Ya no hay que adjuntar ZIP a los releases.
+
 ## [2.9.0] — 2026-12-03
 
 ### Añadido
