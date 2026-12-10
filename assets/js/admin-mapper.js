@@ -212,6 +212,7 @@
             action:   'mgmit_mapper_get_source_options',
             security: MGMIT_Admin.nonce_options,
             wp_field: wpField,
+            source:   $('#mgmit-source').val() || '',
         })
         .done(function (res) { cb(res && res.success ? res.data.options : []); })
         .fail(function () { cb([]); });
@@ -231,6 +232,7 @@
             '</td></tr>'
         );
         $panel.attr('data-prop', prop);
+        $panel.attr('data-src', $('#mgmit-source').val() + '|' + $row.find('.mgmit-wp-field').val().trim());
         $row.after($panel);
 
         var $msg = $panel.find('.mgmit-vm-msg').text('Cargando opciones de HubSpot…');
@@ -245,7 +247,7 @@
             }
             $panel.data('srcOptions', srcOptions);
             $panel.data('options', options);
-            $msg.text('Elige la opción del formulario (o escribe su texto) y el valor de HubSpot al que corresponde. Lo que no esté aquí se intenta emparejar automáticamente (ignorando acentos y mayúsculas).');
+            $msg.text('Elige la opción del formulario (si no aparece el desplegable, escribe su texto) y el valor de HubSpot al que corresponde. Lo que no esté aquí se intenta emparejar automáticamente (ignorando acentos y mayúsculas).');
             if (!pairs.length) { pairs.push({ from: '', to: '' }); }
             pairs.forEach(function (p) { addPairRow($panel, options, p.from, p.to); });
             $panel.find('.mgmit-vm-add').prop('disabled', false);
@@ -267,7 +269,8 @@
             showNotice('error', 'Indica primero la propiedad HubSpot de este campo.');
             return;
         }
-        if ($next.length && $next.attr('data-prop') === prop) {
+        var srcKey = $('#mgmit-source').val() + '|' + $row.find('.mgmit-wp-field').val().trim();
+        if ($next.length && $next.attr('data-prop') === prop && $next.attr('data-src') === srcKey) {
             $next.show();
             return;
         }

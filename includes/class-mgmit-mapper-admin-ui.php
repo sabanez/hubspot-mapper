@@ -675,8 +675,11 @@ class MGMIT_Mapper_Admin_UI {
     }
 
     /**
-     * Devuelve las opciones del campo del formulario de origen (hoy: campos de Ultimate Membership)
-     * para elegir el "texto del formulario" en un desplegable. Lista vacía si no se conocen.
+     * Devuelve las opciones del campo del formulario de origen para elegir el
+     * "texto del formulario" en un desplegable (igual que el valor de HubSpot).
+     * Según el origen del mapeo se leen las opciones de la definición del campo
+     * (Ultimate Membership, Ultimate Member, Profile Builder, Contact Form 7).
+     * Lista vacía si no se conocen: el panel cae entonces a un campo de texto.
      */
     public function ajax_get_source_options() {
         check_ajax_referer('mgmit-mapper-options', 'security');
@@ -685,30 +688,151 @@ class MGMIT_Mapper_Admin_UI {
             wp_send_json_error('Permisos insuficientes.');
         }
 
-        $name    = isset($_POST['wp_field']) ? sanitize_text_field(wp_unslash($_POST['wp_field'])) : '';
-        $options = array();
+        $name   = isset($_POST['wp_field']) ? sanitize_text_field(wp_unslash($_POST['wp_field'])) : '';
+        $source = isset($_POST['source']) ? sanitize_key(wp_unslash($_POST['source'])) : '';
 
-        $fields = get_option('ihc_user_fields');
-        if ($name !== '' && is_array($fields)) {
-            foreach ($fields as $f) {
-                if (!is_array($f) || !isset($f['name']) || strcasecmp($f['name'], $name) !== 0) {
-                    continue;
-                }
-                $values = isset($f['values']) ? $f['values'] : array();
-                if (is_string($values)) {
-                    $values = preg_split('/\r\n|\r|\n|,/', $values);
-                }
-                foreach ((array) $values as $v) {
-                    $v = trim(wp_strip_all_tags((string) $v));
-                    if ($v !== '') {
-                        $options[] = $v;
-                    }
-                }
-                break;
+        $options = array();
+        if ($name !== '') {
+            switch ($source) {
+                case 'ultimate_member':
+                    $options = $this->source_options_um($name);
+                    break;
+                case 'profile_builder':
+                    $options = $this->source_options_pb($name);
+                    break;
+                case 'cf7':
+                    $options = $this->source_options_cf7($name);
+                    break;
+                case 'ultimate_membership':
+                case 'ultimate_membership_profile':
+                default:
+                    // Por defecto (y por compatibilidad) se usan los campos de Ultimate Membership.
+                    $options = $this->source_options_ihc($name);
+                    break;
             }
         }
 
-        wp_send_json_success(array('options' => array_values(array_unique($options))));
+        $clean = array();
+        foreach ((array) $options as $v) {
+            $v = trim(wp_strip_all_tags((string) $v));
+            if ($v !== '') {
+                $clean[] = $v;
+            }
+        }
+
+        wp_send_json_success(array('options' => array_values(array_unique($clean))));
+    }
+
+    /** Ultimate Membership: opción ihc_user_fields (campo 'values'). */
+    private function source_options_ihc($name) {
+        $fields = get_option('ihc_user_fields');
+        if (!is_array($fields)) {
+            return array();
+        }
+        foreach ($fields as $f) {
+            if (!is_array($f) || !isset($f['name']) || strcasecmp($f['name'], $name) !== 0) {
+                continue;
+            }
+            $values = isset($f['values']) ? $f['values'] : array();
+            if (is_string($values)) {
+                $values = preg_split('/\r\n|\r|\n|,/', $values);
+            }
+            return (array) $values;
+        }
+        return array();
+    }
+
+    /** Convierte el 'options' de un campo de Ultimate Member en la lista de valores que se envían. */
+    private function um_field_values($field) {
+        if (!is_array($field) || empty($field['options'])) {
+            return array();
+        }
+        $opts = $field['options'];
+        if (is_string($opts)) {
+            $opts = preg_split('/\r\n|\r|\n/', $opts);
+        }
+        if (!is_array($opts)) {
+            return array();
+        }
+        // Lista (0..n-1): valor = texto. Asociativo: UM envía la clave.
+        $is_list = array_keys($opts) === range(0, count($opts) - 1);
+        return $is_list ? array_values($opts) : array_keys($opts);
+    }
+
+    /**
+     * Ultimate Member: campos globales (option um_fields) y los propios de cada
+     * formulario (post meta _um_custom_fields). El atributo name puede llevar
+     * el sufijo "-ID del formulario".
+     */
+    private function source_options_um($name) {
+        $key  = preg_replace('/-\d+$/', '', $name);
+        $keys = array_unique(array($name, $key));
+
+        $global = get_option('um_fields');
+        if (is_array($global)) {
+            foreach ($keys as $k) {
+                if (isset($global[$k])) {
+                    $vals = $this->um_field_values($global[$k]);
+                    if ($vals) {
+                        return $vals;
+                    }
+                }
+            }
+        }
+
+        $forms = get_posts(array('post_type' => 'um_form', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids'));
+        foreach ($forms as $form_id) {
+            $custom = get_post_meta($form_id, '_um_custom_fields', true);
+            if (!is_array($custom)) {
+                continue;
+            }
+            foreach ($keys as $k) {
+                if (isset($custom[$k])) {
+                    $vals = $this->um_field_values($custom[$k]);
+                    if ($vals) {
+                        return $vals;
+                    }
+                }
+            }
+        }
+        return array();
+    }
+
+    /** Profile Builder: option wppb_manage_fields; 'options' = valores separados por coma. */
+    private function source_options_pb($name) {
+        $fields = get_option('wppb_manage_fields');
+        if (!is_array($fields)) {
+            return array();
+        }
+        foreach ($fields as $f) {
+            if (!is_array($f)) {
+                continue;
+            }
+            $meta = isset($f['meta-name']) ? $f['meta-name'] : '';
+            if ($meta === '' || strcasecmp($meta, $name) !== 0) {
+                continue;
+            }
+            $opts = isset($f['options']) ? $f['options'] : '';
+            if (is_string($opts) && $opts !== '') {
+                return array_map('trim', explode(',', $opts));
+            }
+        }
+        return array();
+    }
+
+    /** Contact Form 7: se busca el campo (select/radio/checkbox) por nombre en todos los formularios. */
+    private function source_options_cf7($name) {
+        if (!class_exists('WPCF7_ContactForm')) {
+            return array();
+        }
+        foreach (WPCF7_ContactForm::find() as $form) {
+            foreach ($form->scan_form_tags() as $tag) {
+                if (strcasecmp($tag->name, $name) === 0 && !empty($tag->values)) {
+                    return (array) $tag->values;
+                }
+            }
+        }
+        return array();
     }
 
     public function ajax_delete_mapping() {

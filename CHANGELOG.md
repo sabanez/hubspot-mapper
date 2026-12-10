@@ -1,5 +1,18 @@
 # Changelog — HubSpot Mapper
 
+## [2.10.0] — 2026-12-10
+
+### Añadido
+- **Equivalencias de valores: el lado del formulario ahora también es un desplegable** (igual que el de HubSpot) para más orígenes, no solo Ultimate Membership. El endpoint `mgmit_mapper_get_source_options` recibe el origen del mapeo y lee las opciones de la definición del campo:
+  - Ultimate Member (`um_fields` y `_um_custom_fields` de cada formulario; admite el sufijo `-ID` del `name`).
+  - Profile Builder (`wppb_manage_fields`).
+  - Contact Form 7 (campos select/radio/checkbox, por nombre).
+  - Ultimate Membership (como antes, y también valor por defecto).
+- Si el origen no expone sus opciones (SWPM, WooCommerce…) o el campo no las tiene, se mantiene el campo de texto como respaldo.
+
+### Cambiado
+- El panel de valores se vuelve a montar si cambia el origen o el campo WordPress de la fila (antes reutilizaba el panel anterior).
+
 ## [2.9.1] — 2026-12-03
 
 ### Cambiado
