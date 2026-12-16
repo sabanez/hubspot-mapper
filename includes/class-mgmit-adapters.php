@@ -138,11 +138,11 @@ class MGMIT_Mapper_Adapters {
             // Nunca dejar que un error aquí interrumpa silenciosamente el hook del
             // formulario (visto en producción: una excepción o un timeout de red a
             // mitad de MGMIT_HS_Forms::process() dejaba la petición sin ningún log,
-            // ni siquiera el de este plugin). Escribimos directo al fichero de log,
-            // sin depender de que error_log()/debug.log de WP esté funcionando.
+            // ni siquiera el de este plugin). file_put_contents() en vez de
+            // error_log(): esta última dejó de escribir nada en este host.
             $line = '[' . gmdate('Y-m-d H:i:s') . ' UTC] handle() EXCEPCION: ' . $e->getMessage()
                 . ' en ' . $e->getFile() . ':' . $e->getLine() . "\n";
-            error_log($line, 3, dirname(__DIR__) . '/hubspot-mapper.log');
+            @file_put_contents(dirname(__DIR__) . '/hubspot-mapper.log', $line, FILE_APPEND | LOCK_EX);
         }
     }
 
@@ -236,6 +236,11 @@ class MGMIT_Mapper_Adapters {
         }
 
         error_log('[hubspot-mapper] Llamando MGMIT_HS_Forms::process(). email=' . $email . ' props=' . wp_json_encode($props));
+        @file_put_contents(
+            dirname(__DIR__) . '/hubspot-mapper.log',
+            '[' . gmdate('Y-m-d H:i:s') . " UTC] handle(): a punto de llamar a process(). email=$email\n",
+            FILE_APPEND | LOCK_EX
+        );
         MGMIT_HS_Forms::process($mapping, $props);
 
         // Campos con append=true: actualizar en CRM tras el envío del formulario.

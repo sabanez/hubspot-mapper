@@ -1,5 +1,11 @@
 # Changelog — HubSpot Mapper
 
+## [2.10.2] — 2026-12-16
+
+### Diagnóstico
+- El fix de `hs_form_fields_synced` de la 2.10.1 no resolvió por sí solo el problema: en pruebas reales, los envíos del formulario de alta (SWPM) siguen sin llegar a HubSpot, y `hubspot-mapper.log` sigue sin escribir nada — ni siquiera la primera línea de `process()`, que se registra justo al entrar. Se sospecha que `error_log()` dejó de funcionar en el servidor (coincidiendo con la rotura del `debug.log` nativo de WP por las mismas fechas), ocultando lo que de verdad está pasando.
+- `log()` ahora escribe con `file_put_contents()` en vez de `error_log($line, 3, ...)`, y se añade un punto de control justo antes de llamar a `MGMIT_HS_Forms::process()`, para localizar exactamente dónde se detiene la ejecución.
+
 ## [2.10.1] — 2026-12-16
 
 ### Arreglado

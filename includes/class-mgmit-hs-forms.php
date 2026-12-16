@@ -921,7 +921,12 @@ class MGMIT_HS_Forms {
     private static function log($message) {
         error_log('[hubspot-mapper] ' . $message);
 
+        // error_log($line, 3, $path) depende de que error_log() funcione en el
+        // host; en producción dejó de escribir nada (coincidiendo con la rotura
+        // del debug.log nativo de WP). file_put_contents() usa un mecanismo
+        // distinto y sigue funcionando, así que lo usamos como vía principal
+        // para no perder visibilidad del log.
         $line = '[' . gmdate('Y-m-d H:i:s') . ' UTC] ' . $message . "\n";
-        error_log($line, 3, dirname(__DIR__) . '/hubspot-mapper.log');
+        @file_put_contents(dirname(__DIR__) . '/hubspot-mapper.log', $line, FILE_APPEND | LOCK_EX);
     }
 }
