@@ -132,6 +132,21 @@ class MGMIT_Mapper_Adapters {
      * @return void
      */
     public static function handle($source, $def, $hook_args) {
+        try {
+            self::handle_inner($source, $def, $hook_args);
+        } catch (\Throwable $e) {
+            // Nunca dejar que un error aquí interrumpa silenciosamente el hook del
+            // formulario (visto en producción: una excepción o un timeout de red a
+            // mitad de MGMIT_HS_Forms::process() dejaba la petición sin ningún log,
+            // ni siquiera el de este plugin). Escribimos directo al fichero de log,
+            // sin depender de que error_log()/debug.log de WP esté funcionando.
+            $line = '[' . gmdate('Y-m-d H:i:s') . ' UTC] handle() EXCEPCION: ' . $e->getMessage()
+                . ' en ' . $e->getFile() . ':' . $e->getLine() . "\n";
+            error_log($line, 3, dirname(__DIR__) . '/hubspot-mapper.log');
+        }
+    }
+
+    private static function handle_inner($source, $def, $hook_args) {
         error_log('[hubspot-mapper] handle() fired. source=' . $source . ' POST keys=' . implode(',', array_keys($_POST)));
 
         $resolver = isset($def['resolver']) ? $def['resolver'] : null;

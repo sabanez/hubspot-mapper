@@ -197,9 +197,16 @@ class MGMIT_HS_Forms {
                     // (p.ej. un campo estático añadido al mapeo), evitando una llamada extra en cada envío normal.
                     if (!empty($new_fields)) {
                         self::log('ensure_form: campos nuevos a sincronizar = ' . implode(', ', $new_fields));
-                        self::update_form_fields($guid, $field_names);
+
+                        // Persistir ANTES de llamar a la API: si la petición HTTP a HubSpot
+                        // es lenta y el servidor corta la ejecución a mitad (visto en
+                        // producción con el mapeo de alta SWPM, diciembre 2026), no queremos
+                        // repetir esta misma ronda de sincronización en cada envío siguiente
+                        // sin llegar nunca a completarla.
                         $config[$idx]['hs_form_fields_synced'] = array_values(array_unique(array_merge($synced, $field_names)));
                         update_option(MGMIT_MAPPER_OPTION, $config);
+
+                        self::update_form_fields($guid, $field_names);
                     }
 
                     return $guid;

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: HubSpot Mapper
  * Description: Envío validado de formularios a HubSpot (CRM Contacts) desde el hook de éxito server-side del plugin de formularios. Bloquea LeadIn; solo envía envíos confirmados. No requiere crear un formulario en HubSpot.
- * Version: 2.10.0
+ * Version: 2.10.1
  * Update URI: https://github.com/sabanez/hubspot-mapper
  * Text Domain: hubspot-mapper
  * Requires PHP: 7.4

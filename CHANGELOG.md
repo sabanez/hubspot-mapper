@@ -1,5 +1,11 @@
 # Changelog — HubSpot Mapper
 
+## [2.10.1] — 2026-12-16
+
+### Arreglado
+- **El mapeo de alta (SWPM) no enviaba ningún dato a HubSpot desde el 10 de diciembre.** `ensure_form()` reintentaba sincronizar todos los campos del formulario en cada envío cuando el mapeo tenía `hs_form_guid` pero le faltaba `hs_form_fields_synced` (por ejemplo, si esa ronda de sincronización no llegó a completarse una vez). Esa llamada a la API de HubSpot podía tardar más de lo que el servidor permite, cortando la ejecución a mitad sin que llegara a guardarse `hs_form_fields_synced` — repitiendo el mismo bloqueo en cada envío siguiente, indefinidamente. Ahora se persiste `hs_form_fields_synced` **antes** de llamar a la API, no después, rompiendo el bucle.
+- `MGMIT_Mapper_Adapters::handle()` ahora envuelve toda su lógica en un try/catch que escribe cualquier excepción directamente en `hubspot-mapper.log`, para no perder visibilidad si algo similar vuelve a ocurrir.
+
 ## [2.10.0] — 2026-12-10
 
 ### Añadido
