@@ -1,5 +1,11 @@
 # Changelog — HubSpot Mapper
 
+## [2.10.3] — 2026-12-16
+
+### Diagnóstico
+- Con la 2.10.2 instalada y reprobando, `hubspot-mapper.log` siguió sin recibir ni el punto de control que se añadió justo antes de `process()` — ni siquiera con `file_put_contents()`. Posible causa: el propio fichero `hubspot-mapper.log` tiene un problema de permisos (p. ej. tras subirlo por FTP con otro propietario), no la ejecución.
+- Se añaden dos puntos de control temporales (entrada a `handle_inner()` y justo antes de `process()`) que escriben también en `wp-content/rw-onb-diag.log`, un fichero con permisos ya confirmados como escribibles, para descartar esa posibilidad.
+
 ## [2.10.2] — 2026-12-16
 
 ### Diagnóstico
