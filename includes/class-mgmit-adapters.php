@@ -61,7 +61,13 @@ class MGMIT_Mapper_Adapters {
             'swpm' => array(
                 'label'    => 'Simple Membership (SWPM)',
                 'hook'     => 'swpm_front_end_registration_complete_fb',
-                'priority' => 20,
+                // Prioridad baja a propósito: SwpmSelfActionHandler engancha este mismo
+                // hook en prioridad 20 (registrado al cargar el plugin, antes de
+                // 'plugins_loaded') y, si "Auto login after registration" está activado
+                // en los ajustes de SWPM, hace wp_redirect()+exit(0) — cortando la
+                // ejecución antes de que este adaptador llegue a correr. Debemos ir
+                // antes que ese exit (mismo patrón que el adaptador de Profile Builder).
+                'priority' => 15,
                 'args'     => 1,
                 'resolver' => null,
             ),

@@ -1,5 +1,11 @@
 # Changelog — HubSpot Mapper
 
+## [2.10.4] — 2026-12-16
+
+### Arreglado
+- **Causa raíz real encontrada**: `SwpmSelfActionHandler` (del propio plugin Simple Membership) engancha `swpm_front_end_registration_complete_fb` en prioridad 20 — la misma que usaba el adaptador `swpm` de este plugin — pero se registra antes (al cargar el plugin, no en `plugins_loaded`), así que siempre se ejecuta primero. Con "Auto login after registration" activado en los ajustes de SWPM (que lo está en este sitio), ese callback hace `wp_redirect()` + `exit(0)`, cortando la petición antes de que el adaptador de hubspot-mapper llegara a ejecutarse — sin fatal, sin excepción capturable, sin log posible. Esto explica por qué los envíos del formulario de alta (SWPM) nunca llegaron a HubSpot desde el 10 de diciembre, pese a los fixes de las versiones 2.10.1-2.10.3.
+- El adaptador `swpm` pasa de prioridad 20 a 15, para ejecutarse antes que ese `exit()` (mismo patrón ya usado para el adaptador de Profile Builder, por el mismo motivo).
+
 ## [2.10.3] — 2026-12-16
 
 ### Diagnóstico
