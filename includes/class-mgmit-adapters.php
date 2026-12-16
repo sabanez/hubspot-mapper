@@ -154,10 +154,6 @@ class MGMIT_Mapper_Adapters {
 
     private static function handle_inner($source, $def, $hook_args) {
         error_log('[hubspot-mapper] handle() fired. source=' . $source . ' POST keys=' . implode(',', array_keys($_POST)));
-        if (defined('WP_CONTENT_DIR')) {
-            // TEMPORAL: ver guía en la llamada a process() más abajo.
-            @file_put_contents(WP_CONTENT_DIR . '/rw-onb-diag.log', '[hubspot-mapper] [' . gmdate('Y-m-d H:i:s') . " UTC] handle_inner(): entrada. source=$source\n", FILE_APPEND | LOCK_EX);
-        }
 
         $resolver = isset($def['resolver']) ? $def['resolver'] : null;
         $data     = is_callable($resolver) ? call_user_func($resolver, $hook_args) : self::post_data();
@@ -246,15 +242,6 @@ class MGMIT_Mapper_Adapters {
         }
 
         error_log('[hubspot-mapper] Llamando MGMIT_HS_Forms::process(). email=' . $email . ' props=' . wp_json_encode($props));
-        $checkpoint = '[' . gmdate('Y-m-d H:i:s') . " UTC] handle(): a punto de llamar a process(). email=$email\n";
-        @file_put_contents(dirname(__DIR__) . '/hubspot-mapper.log', $checkpoint, FILE_APPEND | LOCK_EX);
-        // TEMPORAL: mismo checkpoint también en un fichero de permisos ya
-        // confirmados como escribibles, para descartar que hubspot-mapper.log
-        // tenga un problema de permisos propio (p.ej. tras subirlo por FTP con
-        // otro propietario) en vez de ser la ejecución la que se detiene aquí.
-        if (defined('WP_CONTENT_DIR')) {
-            @file_put_contents(WP_CONTENT_DIR . '/rw-onb-diag.log', '[hubspot-mapper] ' . $checkpoint, FILE_APPEND | LOCK_EX);
-        }
         MGMIT_HS_Forms::process($mapping, $props);
 
         // Campos con append=true: actualizar en CRM tras el envío del formulario.

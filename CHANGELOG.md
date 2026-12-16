@@ -1,5 +1,11 @@
 # Changelog — HubSpot Mapper
 
+## [2.11.0] — 2026-12-16
+
+### Arreglado
+- Confirmado en producción: con el adaptador `swpm` en prioridad 15 (ver 2.10.4), los envíos del formulario de alta vuelven a llegar a HubSpot con normalidad.
+- Limpieza: se retiran los puntos de control temporales de diagnóstico que escribían en `wp-content/rw-onb-diag.log` (un fichero de otro plugin, usados solo para localizar el problema). Se mantienen las mejoras de fondo: `log()` escribe con `file_put_contents()` y `handle()` captura cualquier excepción en `hubspot-mapper.log`.
+
 ## [2.10.4] — 2026-12-16
 
 ### Arreglado
