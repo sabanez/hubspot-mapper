@@ -1,5 +1,11 @@
 # Changelog — HubSpot Mapper
 
+## [2.11.1] — 2026-12-16
+
+### Seguridad
+- Se deshabilita todo el logging del plugin (`MGMIT_HS_Forms::log()`, `MGMIT_HS_Contacts::log()` y los `error_log()` de `MGMIT_Mapper_Adapters::handle()`). Escribían datos personales de los registros (email, nombre, teléfono, dirección, valores de propiedades...) en texto plano, en `hubspot-mapper.log` y en el log de WordPress. Por privacidad/seguridad, a partir de ahora no se registra nada.
+- **Pendiente de hacer a mano**: borrar del servidor el `hubspot-mapper.log` existente, que todavía contiene datos personales de envíos anteriores.
+
 ## [2.11.0] — 2026-12-16
 
 ### Arreglado

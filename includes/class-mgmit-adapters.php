@@ -142,19 +142,12 @@ class MGMIT_Mapper_Adapters {
             self::handle_inner($source, $def, $hook_args);
         } catch (\Throwable $e) {
             // Nunca dejar que un error aquí interrumpa silenciosamente el hook del
-            // formulario (visto en producción: una excepción o un timeout de red a
-            // mitad de MGMIT_HS_Forms::process() dejaba la petición sin ningún log,
-            // ni siquiera el de este plugin). file_put_contents() en vez de
-            // error_log(): esta última dejó de escribir nada en este host.
-            $line = '[' . gmdate('Y-m-d H:i:s') . ' UTC] handle() EXCEPCION: ' . $e->getMessage()
-                . ' en ' . $e->getFile() . ':' . $e->getLine() . "\n";
-            @file_put_contents(dirname(__DIR__) . '/hubspot-mapper.log', $line, FILE_APPEND | LOCK_EX);
+            // formulario. No se registra nada (por seguridad/privacidad: evitar
+            // escribir datos de los registros en ficheros de log).
         }
     }
 
     private static function handle_inner($source, $def, $hook_args) {
-        error_log('[hubspot-mapper] handle() fired. source=' . $source . ' POST keys=' . implode(',', array_keys($_POST)));
-
         $resolver = isset($def['resolver']) ? $def['resolver'] : null;
         $data     = is_callable($resolver) ? call_user_func($resolver, $hook_args) : self::post_data();
         if (!is_array($data)) {
@@ -165,25 +158,21 @@ class MGMIT_Mapper_Adapters {
         $post      = self::post_data();
         $mapper_id = isset($post['mgmit_mapper_id']) ? sanitize_text_field($post['mgmit_mapper_id']) : '';
         if ($mapper_id === '') {
-            error_log('[hubspot-mapper] BAIL: mgmit_mapper_id no encontrado en $_POST. POST=' . wp_json_encode(array_keys($post)));
             return;
         }
 
         $mapping = self::find_mapping($mapper_id);
         if ($mapping === null) {
-            error_log('[hubspot-mapper] BAIL: no se encontró mapeo para id=' . $mapper_id);
             return;
         }
 
         // El origen del mapeo debe coincidir con el adaptador que disparó.
         $map_source = isset($mapping['source']) ? $mapping['source'] : '';
         if ($map_source !== '' && $map_source !== $source) {
-            error_log('[hubspot-mapper] BAIL: source no coincide. mapeo_source=' . $map_source . ' hook_source=' . $source);
             return;
         }
 
         if (!empty($mapping['do_not_collect'])) {
-            error_log('[hubspot-mapper] BAIL: do_not_collect activo para mapeo=' . $mapper_id);
             return;
         }
 
@@ -214,7 +203,6 @@ class MGMIT_Mapper_Adapters {
         }
 
         if ($email === '') {
-            error_log('[hubspot-mapper] BAIL: email vacío. props=' . wp_json_encode($props));
             return;
         }
 
@@ -232,7 +220,6 @@ class MGMIT_Mapper_Adapters {
             if ($sf_append) {
                 $parsed_sf = class_exists('MGMIT_HS_Forms') ? MGMIT_HS_Forms::parse_prop_key($sf_prop) : array('name' => $sf_prop, 'objectTypeId' => '0-1');
                 if ($parsed_sf['objectTypeId'] !== '0-1') {
-                    error_log('[hubspot-mapper] Campo estático "' . $sf_prop . '" con append=true omitido: "Concatenar" solo soporta el objeto contact.');
                     continue;
                 }
                 $append_fields[] = array('hs_prop' => $parsed_sf['name'], 'value' => $sf_value);
@@ -241,7 +228,6 @@ class MGMIT_Mapper_Adapters {
             }
         }
 
-        error_log('[hubspot-mapper] Llamando MGMIT_HS_Forms::process(). email=' . $email . ' props=' . wp_json_encode($props));
         MGMIT_HS_Forms::process($mapping, $props);
 
         // Campos con append=true: actualizar en CRM tras el envío del formulario.

@@ -293,14 +293,10 @@ class MGMIT_HS_Contacts {
     }
 
     /**
-     * Registra un mensaje de diagnóstico en el log de PHP.
-     *
-     * @param string $message Mensaje a registrar.
-     * @return void
+     * Logging deshabilitado a propósito: estos mensajes podían incluir datos
+     * personales (email del contacto, valores de propiedades...). Por
+     * motivos de seguridad/privacidad no se escribe nada.
      */
     private static function log($message) {
-        if (defined('WP_DEBUG') && WP_DEBUG) {
-            error_log('[hubspot-mapper] ' . $message);
-        }
     }
 }
